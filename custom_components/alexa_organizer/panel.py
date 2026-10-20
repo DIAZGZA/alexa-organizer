@@ -58,6 +58,9 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, ws_create_room)
         ui["ws"] = True
 
+    # Reading the panel bundle is blocking file I/O — keep it off the event loop.
+    version = await hass.async_add_executor_job(_bundle_version)
+
     frontend.async_register_built_in_panel(
         hass,
         component_name="custom",
@@ -69,7 +72,7 @@ async def async_register_panel(hass: HomeAssistant) -> None:
         config={
             "_panel_custom": {
                 "name": PANEL_ELEMENT,
-                "module_url": f"{STATIC_URL}/{PANEL_ELEMENT}.js?v={_bundle_version()}",
+                "module_url": f"{STATIC_URL}/{PANEL_ELEMENT}.js?v={version}",
                 "embed_iframe": False,
                 "trust_external": False,
             }
@@ -136,6 +139,7 @@ async def ws_apply(hass: HomeAssistant, connection, msg) -> None:
     )
 
 
+@websocket_api.require_admin
 @websocket_api.websocket_command({vol.Required("type"): "alexa_organizer/plan"})
 @websocket_api.async_response
 async def ws_plan(hass: HomeAssistant, connection, msg) -> None:

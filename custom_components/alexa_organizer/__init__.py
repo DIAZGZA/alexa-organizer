@@ -14,6 +14,7 @@ import voluptuous as vol
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
+from homeassistant.helpers.service import async_register_admin_service
 
 from . import engine, exposure
 from .const import (
@@ -29,7 +30,6 @@ from .const import (
     SERVICE_ROOM_OP,
     SERVICE_ROOM_SPEAKERS,
     SERVICE_SET_PREFERRED_SPEAKER,
-    SERVICE_DEBUG_GRAPHQL,
 )
 from .panel import async_register_panel, async_unregister_panel
 
@@ -45,18 +45,13 @@ _ALL_SERVICES = (
     SERVICE_RENAME_DEVICE,
     SERVICE_SET_PREFERRED_SPEAKER,
     SERVICE_ROOM_SPEAKERS,
-    SERVICE_DEBUG_GRAPHQL,
 )
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Set up Alexa Organizer from a config entry."""
-    # We own the "expose new entities" default — keep it OFF so nothing reaches
-    # Alexa except through the policy (matches the Phase 0 manual state).
-    try:
-        exposure.set_expose_new(hass, False)
-    except exposure.ExposureUnavailable as err:
-        _LOGGER.warning("Alexa Organizer: couldn't set expose-new OFF (%s); continuing", err)
+    # NOTE: HA core's "expose new entities" default is NOT touched here — it's turned
+    # off once, with the admin's consent, in the config flow (see config_flow.py).
 
     # NOTE: no automatic reconcile. Exposure is applied through the panel's "Apply"
     # (reviewed) or the explicit alexa_organizer.reconcile service — never silently on
@@ -80,6 +75,9 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 
 def _register_services(hass: HomeAssistant) -> None:
+    # Every service is admin-only: they change the user's Amazon account (rooms, devices,
+    # names) or HA core's Alexa exposure settings — state other integrations/systems own.
+    # Automations still work (HA only checks admin when a user context is present).
     async def reconcile(call: ServiceCall) -> None:
         # Optional one-shot override of the live-removal guard, for the initial
         # cleanup after you've reviewed a preview. Steady-state stays at the safe
@@ -172,13 +170,14 @@ def _register_services(hass: HomeAssistant) -> None:
             msg += "\n\nFailures:\n" + "\n".join(failed[:10])
         _notify(msg)
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_RECONCILE,
         reconcile,
         schema=vol.Schema({vol.Optional("max_removals"): vol.All(vol.Coerce(int), vol.Range(min=0))}),
     )
-    hass.services.async_register(DOMAIN, SERVICE_PREVIEW, preview)
+    async_register_admin_service(hass, DOMAIN, SERVICE_PREVIEW, preview)
 
     async def room_op(call: ServiceCall) -> None:
         # Apply ONE room op; the panel calls this per op to show per-op status.
@@ -197,7 +196,8 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             raise HomeAssistantError(str(err)) from err
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_ALEXA_DEVICES,
         alexa_devices,
@@ -221,7 +221,8 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             raise HomeAssistantError(str(err)) from err
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_ROOM_OP,
         room_op,
@@ -233,7 +234,8 @@ def _register_services(hass: HomeAssistant) -> None:
             }
         ),
     )
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_MOVE_DEVICE,
         move_device,
@@ -256,7 +258,8 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             raise HomeAssistantError(str(err)) from err
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_FORGET_ENDPOINT,
         forget_endpoint,
@@ -273,7 +276,8 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             raise HomeAssistantError(str(err)) from err
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_RENAME_DEVICE,
         rename_device,
@@ -292,7 +296,8 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             raise HomeAssistantError(str(err)) from err
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_PREFERRED_SPEAKER,
         set_preferred_speaker,
@@ -310,30 +315,10 @@ def _register_services(hass: HomeAssistant) -> None:
         except alexa_cloud.AlexaCloudUnavailable as err:
             return {"available": False, "reason": str(err)}
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_ROOM_SPEAKERS,
         room_speakers,
-        supports_response=SupportsResponse.ONLY,
-    )
-
-    async def debug_graphql(call: ServiceCall) -> dict:
-        # DEBUG (returns response): run an arbitrary GraphQL body against Alexa and return
-        # the raw result (data + errors). Lets us introspect/repair mutations from REST.
-        from . import alexa_cloud
-
-        body: dict = {"query": call.data["query"]}
-        if call.data.get("variables") is not None:
-            body["variables"] = call.data["variables"]
-        try:
-            return {"ok": True, "result": await alexa_cloud.async_graphql(hass, body)}
-        except alexa_cloud.AlexaCloudUnavailable as err:
-            return {"ok": False, "error": str(err)}
-
-    hass.services.async_register(
-        DOMAIN,
-        SERVICE_DEBUG_GRAPHQL,
-        debug_graphql,
-        schema=vol.Schema({vol.Required("query"): str, vol.Optional("variables"): dict}),
         supports_response=SupportsResponse.ONLY,
     )
