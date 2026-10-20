@@ -3,7 +3,13 @@
     "step": {
       "user": {
         "title": "Alexa Organizer",
-        "description": "Alexa Organizer makes Home Assistant the source of truth for what your entities Alexa sees. It exposes an opinionated, de-cluttered set to Alexa and keeps it in sync as you add rooms and devices — no more pruning the Alexa app. Select Submit to enable it."
+        "description": "Alexa Organizer makes Home Assistant the source of truth for what your entities Alexa sees. It exposes an opinionated, de-cluttered set to Alexa and keeps it in sync as you add rooms and devices — no more pruning the Alexa app.",
+        "data": {
+          "disable_expose_new": "Stop Home Assistant from auto-exposing new entities to Alexa (recommended)"
+        },
+        "data_description": {
+          "disable_expose_new": "Turns off the \"Expose new entities\" default in Settings → Voice assistants → Alexa, so only what Alexa Organizer applies reaches Alexa. You can turn it back on there any time."
+        }
       }
     },
     "abort": {

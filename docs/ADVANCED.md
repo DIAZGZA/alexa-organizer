@@ -60,7 +60,8 @@ id changes, Alexa treats it as a brand-new device and drops it from its room. So
   entities, and notifies you instead. (Removing a *ghost* — an entity id that no longer
   exists — is always safe and never counts.) The panel's Sync skips this hold, since you just
   reviewed exactly what it will do.
-- Home Assistant's "expose new entities" is kept **off**, and nothing reconciles in the
+- Home Assistant's "expose new entities" is turned **off** at setup (the setup form asks
+  first; you can turn it back on under Voice assistants), and nothing reconciles in the
   background.
 
 ---

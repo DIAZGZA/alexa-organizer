@@ -113,8 +113,8 @@ what it's about to do first.
   scripts), or `alexa-hide` to keep it out. Untick an exposure change in the review and
   Sync pins your choice with the label for you.
 - **No duplicate switches** — a switch that just powers an exposed light stays hidden.
-- **Nothing leaks in** — Home Assistant's "expose new entities" stays off, and nothing
-  changes in the background.
+- **Nothing leaks in** — setup turns off Home Assistant's "expose new entities" (it asks
+  first), and nothing changes in the background.
 
 ### Rooms & devices
 
