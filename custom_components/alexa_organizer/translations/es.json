@@ -1,0 +1,19 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Organizador de Alexa",
+        "description": "Alexa Organizer hace que Home Assistant sea la fuente de referencia de las entidades que ve Alexa. Presenta a Alexa un conjunto seleccionado y sin elementos innecesarios, y lo mantiene sincronizado a medida que añades habitaciones y dispositivos. Se acabó tener que eliminar elementos desde la app de Alexa.",
+        "data": {
+          "disable_expose_new": "Evitar que Home Assistant exponga automáticamente nuevas entidades a Alexa (recomendado)"
+        },
+        "data_description": {
+          "disable_expose_new": "Desactiva la opción predeterminada «Exponer nuevas entidades» en Ajustes → Asistentes de voz → Alexa, para que solo llegue a Alexa lo que configure Alexa Organizer. Puedes volver a activarla allí cuando quieras."
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Alexa Organizer ya está configurado."
+    }
+  }
+}
